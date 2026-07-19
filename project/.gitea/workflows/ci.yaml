@@ -1,0 +1,41 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Unit tests
+        run: npm run unit-test
+
+      - name: Build image
+        id: build
+        run: |
+          docker build -t catalog-service:${{ github.sha }} .
+          echo "image=catalog-service:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      # The gate: fail the pipeline if any critical/high CVE remains.
+      # Before the DHI migration this step FAILS (node:18 = 2C/26H);
+      # after the migration Scout finds 0C/0H and the gate passes.
+      - name: Docker Scout CVEs
+        uses: docker/scout-action@v1
+        with:
+          command: cves
+          image: ${{ steps.build.outputs.image }}
+          only-severities: critical,high
+          exit-code: true

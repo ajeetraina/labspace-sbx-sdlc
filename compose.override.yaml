@@ -1,0 +1,38 @@
+# Local development override for labspace-sbx-sdlc (sbx wiring).
+#
+# This is an *sbx* labspace, not a traditional containerized-workspace one.
+# The terminal must run on the HOST (via ttyd) so `sbx` talks to the host
+# hypervisor/daemon — you cannot run sbx from inside a container. Therefore:
+#
+#   * the `workspace` container is a DUMMY that only satisfies depends_on;
+#     the real terminal is host-side ttyd on :8085, started by start-labspace.sh
+#   * the `interface` runs the sbx build with WORKSPACE_TYPE: ttyd so it
+#     connects to that host ttyd instead of the in-container workspace
+#
+# Launch with `bash start-labspace.sh` (macOS/Linux) or
+# `pwsh -File start-labspace.ps1` (Windows) — NOT a bare `docker compose up`.
+#
+# NOTE: the Gitea / registry / catalog services themselves are NOT defined
+# here — port them from dockersamples/labspace-containerized-sdlc
+# (compose.override.yaml + labspace content) into this file or a dedicated
+# stack file. Tracked in README "open items".
+
+services:
+  configurator:
+    environment:
+      PROJECT_CLONE_URL: https://github.com/ajeetraina/labspace-sbx-sdlc
+
+  # Dummy workspace — satisfies depends_on; the host owns port 8085 (ttyd).
+  workspace:
+    image: ajeetraina777/labspace-workspace-ttyd:latest
+    pull_policy: always
+    command: ttyd --writable bash
+    ports: !override []
+    environment:
+      PORT: "8086"
+
+  interface:
+    image: ajeetraina777/labspace-interface-sbx:latest
+    pull_policy: always
+    environment:
+      WORKSPACE_TYPE: ttyd

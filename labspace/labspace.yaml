@@ -1,0 +1,77 @@
+metadata:
+  id: ajeetraina/labspace-sbx-sdlc
+  sourceRepo: github.com/ajeetraina/labspace-sbx-sdlc
+  contentVersion: abcd123 # Filled in during CI
+
+title: "Agents in the SDLC: From CVE to Merged PR, Fully Governed"
+url: http://dockerlabs.xyz
+description: >
+  Docker Scout flags a wall of CVEs in the Product Catalog image. An AI coding
+  agent running inside a Docker Sandbox (sbx) picks it up, migrates the app to
+  Docker Hardened Images (DHI) — driving critical/high CVEs to near-zero — bumps
+  the remaining flagged dependencies, proves it with Scout, and opens a pull
+  request against an in-lab Gitea via the Gitea MCP server behind the Docker MCP
+  Gateway. Gitea Actions re-runs the Scout gate, and every network decision and
+  tool call lands in the audit trail. One lab, three pillars: Sandbox Policies,
+  MCP Tool Governance, and Audit & Visibility — with DHI as the remediation.
+
+sections:
+  - title: "The Problem: Agents Without a Boundary"
+    contentPath: 01-the-problem.md
+  - title: "Meet the Workload: Product Catalog"
+    contentPath: 02-meet-the-workload.md
+  - title: "The Ticket: Scout Finds a Wall of CVEs"
+    contentPath: 03-scout-finds-a-cve.md
+  - title: "The Sandbox: Launching the Agent in sbx"
+    contentPath: 04-the-sandbox.md
+  - title: "Governed Tools: Gitea MCP Behind the Gateway"
+    contentPath: 05-governed-tools.md
+  - title: "The Remediation Run: Migrate to DHI"
+    contentPath: 06-remediation-run.md
+  - title: "The PR: Through the Gateway, Not Around It"
+    contentPath: 07-the-pr.md
+  - title: "CI Validates the Agent: Gitea Actions + Scout Gate"
+    contentPath: 08-ci-validates.md
+  - title: "The Audit Trail + Break It On Purpose"
+    contentPath: 09-audit-and-revocation.md
+  - title: "DHI Attestations: SBOM, VEX, SLSA, FIPS"
+    contentPath: 10-attestations.md
+  - title: "Recap: The Governed Agentic SDLC"
+    contentPath: 11-wrap-up.md
+
+services:
+  - title: Terminal 2
+    icon: terminal
+    url: http://localhost:8087
+  - id: catalog
+    title: Product Catalog App
+    url: http://localhost:3000
+    icon: shopping_cart
+  - id: gitea
+    title: Gitea
+    url: http://git.dockerlabs.xyz
+    icon: account_tree
+  - id: registry
+    title: Local Registry
+    url: http://registry.dockerlabs.xyz
+    icon: inventory_2
+
+variables:
+  # ── The workload ──────────────────────────────────────────────
+  # Product Catalog is vendored into project/ in a deliberately vulnerable
+  # state: base image node:18 + downgraded dependencies. This is the
+  # reproducible "before" the agent remediates. Do NOT pre-fix it.
+  vulnerableBaseImage: "node:18"
+  appPort: "3000"
+
+  # ── Docker Hardened Images (the remediation target) ───────────
+  # Default: DHI free tier at dhi.io (no Docker Hub subscription needed).
+  # Paid tier: mirror dhi-node into your org and set these to
+  #   <your-org>/dhi-node:24-debian13-dev  and  <your-org>/dhi-node:24-debian13
+  dhiNodeDev: "dhi.io/node:24-debian13-dev"       # build stage — has shell + npm
+  dhiNodeRuntime: "dhi.io/node:24-debian13"       # runtime — distroless, no shell
+  dhiNodeFips: "dhi.io/node:24-debian13-fips"     # FIPS/STIG attestations
+
+  # ── In-lab Gitea (self-contained PR + CI loop) ────────────────
+  giteaUser: moby
+  giteaPassword: moby1234
